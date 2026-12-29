@@ -72,7 +72,7 @@ jobs:
         shell: pwsh
         run: |
           foreach ($ia in 'agy', 'codex', 'claude') {
-            if (Get-Command $ia -ErrorAction SilentlyContinue) { throw "a máquina já veio com $ia: este teste não prova nada" }
+            if (Get-Command $ia -ErrorAction SilentlyContinue) { throw "a máquina já veio com ${ia}: este teste não prova nada" }
           }
           $saida = 'n' | powershell -NoProfile -ExecutionPolicy Bypass -File packages\bridge\dist\setup.ps1 | Out-String
           $saida
