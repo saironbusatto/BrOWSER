@@ -341,7 +341,7 @@ function encerrarPedido(pedidoId: string, ia?: Ia): void {
     tipo: 'parado',
     pedidoId,
     ...(ia ? { ia } : {}),
-    texto: 'Você parou este pedido. Nada foi enviado e a página não foi alterada.',
+    texto: 'Você parou este pedido. O que já tinha sido feito continua na página: confira antes de enviar.',
   } satisfies Evento);
 }
 

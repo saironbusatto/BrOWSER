@@ -25,6 +25,8 @@ jobs:
           bun-version: 1.3.14
 
       - run: bun install --frozen-lockfile
+      # A 0.6.6 saiu com testes quebrados no Windows: só o job do Linux testava.
+      - run: bun test
 
       - name: Versão da tag = versão da extensão
         run: |

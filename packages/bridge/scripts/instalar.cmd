@@ -15,8 +15,8 @@ REM
 REM  Sem acentos de proposito: o console do .cmd usa a pagina de codigo do
 REM  sistema, e texto acentuado vira lixo em maquina fora do UTF-8.
 REM
-REM    instalar.cmd          instala, perguntando antes
-REM    instalar.cmd -sim     instala sem perguntar (CI)
+REM    instalar.cmd          mostra o que vai fazer e instala
+REM    instalar.cmd -sim     nao espera tecla no fim (CI)
 REM ===================================================================
 
 echo.
@@ -95,7 +95,7 @@ echo ------------------------------------------------------------------
 echo.
 if not "%CODIGO%"=="0" (
   echo [ERRO] A instalacao terminou com codigo %CODIGO%.
-  echo Leia a mensagem acima. Nada foi alterado no seu computador.
+  echo Leia a mensagem acima. A instalacao pode ter ficado pela metade: rode de novo.
   set ERRO=1
   goto :fim
 )

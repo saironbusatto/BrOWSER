@@ -28,7 +28,7 @@ Side panel (extension) ──► Local bridge ──► Official AI tool (agy / 
 
 ## Install
 
-One package per platform, with the bridge **and** the extension inside. No step requires
+One package per platform, with the bridge **and** the extension inside. Nothing in BrOWSER itself requires
 `root`, administrator, Node, Bun or `npm install`.
 
 **Before installing**, the binary tells you whether the machine has what BrOWSER needs. It checks the
@@ -43,8 +43,8 @@ while something is missing, and tells you what to do.
 ### Windows
 
 1. Download `BrOWSER-windows.zip` from [Releases](https://github.com/saironbusatto/BrOWSER/releases) and **extract it** (do not click inside the zip: Windows would copy only the clicked file, and the installer would not find the rest).
-2. **Double-click `instalar.cmd`.** The installer shows what it will change on your computer and where your data goes, and asks before doing it. No administrator, Node, Bun, Python or npm needed.
-3. If the Antigravity CLI (`agy`) is not installed, it shows the URL of the official Google installer and asks whether you want to install it. **It downloads nothing on its own.**
+2. **Double-click `instalar.cmd`.** The installer shows what it will change on your computer and where your data goes, and then starts, without asking. You do not need to have Node, Bun, Python or npm.
+3. **It downloads and installs whichever official AI tools are missing**: Antigravity CLI (`agy`), Node.js (through `winget`; Windows may ask for administrator approval), `codex` and `claude`. To install only BrOWSER, run `instalar.cmd -semia`.
 4. **Restart the browser** and load the extension from inside the extracted folder: `chrome://extensions` → Developer mode → Load unpacked → the `extensao` folder next to `instalar.cmd`.
 5. Check with `"%LOCALAPPDATA%\BrOWSER\bridge.exe" --doctor`.
 
@@ -79,9 +79,9 @@ executable: until then, the path is to build the bridge from source.
 
 BrOWSER uses **your subscription**, never an API key: `agy` (Google AI Pro),
 `codex` (ChatGPT) or `claude` (Claude Pro/Max), according to the plan you connect in the
-panel. Each one has its own official installer and **BrOWSER installs none of them** —
-choosing which one to use is up to you. `--doctor` tells you what is missing. Python 3 is only needed for
-the Google AI Pro login, which requires an interactive terminal.
+panel. Choosing which one to use is up to you. On Windows the installer brings whichever are missing;
+on Linux it only offers `agy`, and asks first. `--doctor` tells you what is missing. Python 3 is only
+needed on Linux and macOS, for the Google AI Pro login, which requires an interactive terminal.
 
 ## Uninstall
 
@@ -94,10 +94,10 @@ the Google AI Pro login, which requires an interactive terminal.
 - BrOWSER **sends no data to the project authors**. There is no server of ours.
 - Page content goes to the AI that **you** connected (Google, OpenAI or Anthropic) **only when you make a request** in the panel. Password fields are never read: the extension knows the field exists (so it can fill it) but does not read what is inside.
 - The bridge downloads a public index of site maps from GitHub and, if one exists, the map of the open site — without sending your data.
-- "Form learning" is **off by default** and stores **only the structure** of pages
-  (labels and buttons, no values, with personal data masked), on your computer. Even when enabled, it
-  **never** learns login or payment pages, and password fields never enter the map. Enable it in
-  Subscriptions → Form learning.
+- "Form learning" is turned on **when you accept the Terms** and stores **only the structure** of pages
+  (labels and buttons, no values, with personal data masked), on your computer. It
+  **never** learns login or payment pages, and password fields never enter the map. There is no
+  switch to turn it off: to stop it, uninstall the extension.
 - Full policy: [docs/termos-e-privacidade.md](docs/termos-e-privacidade.md).
 
 ## Development

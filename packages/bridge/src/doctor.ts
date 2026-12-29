@@ -174,8 +174,9 @@ export function juntar(diag: Diagnostico, status: { ia: Ia; instalado: boolean; 
   return {
     ...diag,
     ias: status,
-    // O pty é só para o login do agy; sem python3 dá para usar ChatGPT ou Claude.
-    precisaPty: status.some((s) => s.ia === 'agy' && s.instalado) && !diag.python3,
+    // O pty é só para o login do agy; sem python3 dá para usar ChatGPT ou Claude. No Windows o
+    // login não passa por ele (assinaturas.ts › comandoLogin): o módulo pty do Python não existe lá.
+    precisaPty: process.platform !== 'win32' && status.some((s) => s.ia === 'agy' && s.instalado) && !diag.python3,
     pronto: status.some((s) => s.instalado && s.conectado),
     temComoConectar: status.some((s) => s.instalado),
   };
@@ -257,11 +258,7 @@ export function relatorio(d: Diagnostico): { linhas: string[]; saida: 0 | 1 } {
   if (d.precisaPty) {
     linhas.push('');
     linhas.push(erro('o login do Google AI Pro precisa de python3 (pty), que não está instalado'));
-    linhas.push(
-      process.platform === 'win32'
-        ? '  instale o Python 3 (https://www.python.org/downloads/) ou use ChatGPT / Claude'
-        : '  sudo apt install python3   ·   ou use ChatGPT (codex) / Claude, que não precisam',
-    );
+    linhas.push('  sudo apt install python3   ·   ou use ChatGPT (codex) / Claude, que não precisam');
   }
 
   linhas.push('', 'Onde procurar se algo falhar', `  log da ponte:  ${join(DIR_PONTE, 'bridge.log')}`);
