@@ -43,7 +43,9 @@ jobs:
           bun packages/bridge/scripts/check-control.ts dev
 
       # Sem login: só confere que o codex (shim .cmd no Windows) é iniciável pela ponte.
+      # No Windows quem instala é o próprio instalador, mais abaixo: é isso que se quer testar.
       - name: Instalar codex
+        if: runner.os == 'Linux'
         run: npm install -g @openai/codex
 
       - name: Registrar a ponte (bridge --install)
@@ -63,10 +65,22 @@ jobs:
           # acharia que o pacote veio quebrado — que é o que aconteceu na primeira tentativa.
           New-Item -ItemType Directory -Force -Path packages/bridge/dist/extensao | Out-Null
           Copy-Item packages/extension/.output/chrome-mv3/* packages/bridge/dist/extensao/ -Recurse
+      # Sem -semia: baixa as IAs de verdade, como na máquina da pessoa.
       - name: Instalar (instalar.cmd -sim)
         if: runner.os == 'Windows'
         shell: cmd
-        run: packages\bridge\dist\instalar.cmd -sim -semia
+        run: packages\bridge\dist\instalar.cmd -sim
+      # O instalador avisa e segue quando uma IA falha; aqui a falha tem de aparecer.
+      - name: Conferir as IAs que o instalador baixou
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $agy = Join-Path $env:LOCALAPPDATA 'agy\bin\agy.exe'
+          foreach ($ia in $agy, 'codex', 'claude') {
+            if (-not (Get-Command $ia -ErrorAction SilentlyContinue)) { throw "não instalada: $ia" }
+            & $ia --version
+            if ($LASTEXITCODE -ne 0) { throw "$ia não executa (código $LASTEXITCODE)" }
+          }
       - name: Conferir o que o instalador fez
         if: runner.os == 'Windows'
         shell: pwsh

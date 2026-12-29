@@ -28,7 +28,7 @@ Painel lateral (extensão) ──► Ponte local (bridge) ──► Ferramenta o
 
 ## Instalar
 
-Um pacote por plataforma, com a ponte **e** a extensão dentro. Nenhum passo exige
+Um pacote por plataforma, com a ponte **e** a extensão dentro. Nada do BrOWSER exige
 `root`, administrador, Node, Bun ou `npm install`.
 
 **Antes de instalar**, o binário diz se a máquina tem o que o BrOWSER precisa. Ele confere
@@ -43,8 +43,8 @@ enquanto faltar algo, e diz o que fazer.
 ### Windows
 
 1. Baixe `BrOWSER-windows.zip` em [Releases](https://github.com/saironbusatto/BrOWSER/releases) e **extraia** (não clique dentro do zip: o Windows copiaria só o arquivo clicado, e o instalador não encontraria o resto).
-2. **Clique duas vezes em `instalar.cmd`.** O instalador mostra o que vai mudar no seu computador e onde os seus dados vão, e pergunta antes. Não precisa de administrador, nem de Node, Bun, Python ou npm.
-3. Se o Antigravity CLI (`agy`) não estiver instalado, ele mostra a URL do instalador oficial do Google e pergunta se quer instalar. **Ele não baixa nada por conta própria.**
+2. **Clique duas vezes em `instalar.cmd`.** O instalador mostra o que vai mudar no seu computador e onde os seus dados vão, e começa em seguida, sem perguntar. Você não precisa ter Node, Bun, Python ou npm.
+3. **Ele baixa e instala as ferramentas oficiais de IA que faltarem**: Antigravity CLI (`agy`), Node.js (pelo `winget`; o Windows pode pedir autorização de administrador), `codex` e `claude`. Para instalar só o BrOWSER, rode `instalar.cmd -semia`.
 4. **Reinicie o navegador** e carregue a extensão de dentro da pasta extraída: `chrome://extensions` → Modo do desenvolvedor → Carregar sem compactação → a pasta `extensao` que está ao lado do `instalar.cmd`.
 5. Confira com `"%LOCALAPPDATA%\BrOWSER\bridge.exe" --doctor`.
 
@@ -79,13 +79,13 @@ executável: até lá, o caminho é compilar a ponte a partir do código.
 
 O BrOWSER usa **a sua assinatura**, nunca uma chave de API: `agy` (Google AI Pro),
 `codex` (ChatGPT) ou `claude` (Claude Pro/Max), conforme o plano que você conectar no
-painel. Cada uma tem instalador oficial próprio e **o BrOWSER não instala nenhuma** —
-escolher qual usar é seu. O `--doctor` diz o que falta. Python 3 só é necessário para o
-login do Google AI Pro, que exige terminal interativo.
+painel. Escolher qual usar é seu. No Windows, o instalador já traz as que faltarem; no Linux, ele
+oferece só o `agy`, e pergunta antes. O `--doctor` diz o que falta. Python 3 só é necessário no
+Linux e no macOS, para o login do Google AI Pro, que exige terminal interativo.
 
 ## Desinstalar
 
-- **Windows:** Configurações → Aplicativos instalados → BrOWSER → Desinstalar (ou o atalho "Desinstalar BrOWSER" no Menu Iniciar). Remove a ponte, os registros nos navegadores e os dados locais.
+- **Windows:** Configurações → Aplicativos instalados → BrOWSER → Desinstalar. Remove a ponte, os registros nos navegadores e os dados locais.
 - **Linux:** `~/.local/share/BrOWSER/install.sh --desinstalar` (ou `bridge --uninstall` para só tirar o registro e os dados locais).
 - **Depois, remova a extensão do navegador** — em nenhum dos casos isso é automatizável.
 
@@ -94,10 +94,10 @@ login do Google AI Pro, que exige terminal interativo.
 - O BrOWSER **não envia dados para os autores do projeto**. Não há servidor nosso.
 - O conteúdo da página vai para a IA que **você** conectou (Google, OpenAI ou Anthropic) **somente quando você faz um pedido** no painel. Campo de senha nunca é lido: a extensão sabe que o campo existe (para poder preenchê-lo) mas não lê o que está dentro.
 - A ponte baixa do GitHub um índice público de mapas de sites e, se houver, o mapa do site aberto — sem enviar dados seus.
-- O "aprendizado de formulários" é **desligado por padrão** e guarda **só a estrutura** das páginas
-  (rótulos e botões, sem valores e com dados pessoais mascarados), no seu computador. Mesmo ligado, ele
-  **nunca** aprende páginas de login ou de pagamento, e campo de senha nunca entra no mapa. Liga em
-  Assinaturas → Aprendizado de formulários.
+- O "aprendizado de formulários" é ligado **quando você aceita os Termos** e guarda **só a estrutura** das páginas
+  (rótulos e botões, sem valores e com dados pessoais mascarados), no seu computador. Ele
+  **nunca** aprende páginas de login ou de pagamento, e campo de senha nunca entra no mapa. Não há
+  chave para desligá-lo: para interromper, desinstale a extensão.
 - Política completa: [docs/termos-e-privacidade.md](docs/termos-e-privacidade.md).
 
 ## Desenvolvimento

@@ -87,7 +87,7 @@ Privacidade:
     VOCÊ conectou (Google, OpenAI ou Anthropic) só quando você faz um pedido no painel.
   - A ponte consulta o GitHub para baixar mapas públicos de sites (sem enviar dados seus).
   - O "aprendizado de formulários" guarda só a estrutura das páginas, no seu computador,
-    e pode ser desligado no painel do BrOWSER.
+    e é ligado quando você aceita os Termos no painel.
   - Política completa: $PRIVACIDADE
 
 TXT

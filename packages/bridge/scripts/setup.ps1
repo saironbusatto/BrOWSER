@@ -2,8 +2,8 @@
 # Uso: deixe este arquivo ao lado de bridge.exe, uninstall.ps1 e icone.ico e rode:
 #   powershell -ExecutionPolicy Bypass -File setup.ps1
 # Não pede administrador: tudo vai para o perfil do usuário (%LOCALAPPDATA% e HKCU).
-#   -Sim    não pede confirmação (CI)
-#   -SemIA  não oferece instalar o Gemini (CI)
+#   -Sim    aceito por compatibilidade; o instalador não faz perguntas
+#   -SemIA  não instala as ferramentas de IA nem o Node.js
 param([switch]$Sim, [switch]$SemIA, [string]$Versao = '0.5.1')
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -25,13 +25,15 @@ BrOWSER $Versao - o que este instalador vai fazer no seu computador:
   3. Adicionar o BrOWSER em "Aplicativos instalados" (para desinstalar por lá)
   4. No primeiro uso com o Gemini, adicionar o servidor "browser" e a regra "mcp(browser/*)"
      na configuração do Antigravity CLI (~\.gemini\antigravity-cli). Nada mais dessa configuração é alterado.
+  5. Baixar e instalar o que faltar das ferramentas oficiais de IA: Antigravity CLI (Google),
+     Node.js (pelo winget), codex (OpenAI) e claude (Anthropic). Com -SemIA, este passo não acontece.
 
 Privacidade:
   - O BrOWSER não envia seus dados para nós. O conteúdo da página vai para a IA que VOCÊ
     conectou (Google, OpenAI ou Anthropic) somente quando você faz um pedido no painel.
   - A ponte consulta o GitHub para baixar mapas públicos de sites (sem enviar dados seus).
   - O "aprendizado de formulários" guarda só a estrutura das páginas, no seu computador,
-    e pode ser desligado no painel do BrOWSER.
+    e é ligado quando você aceita os Termos no painel.
   - Política completa: $privacidade
 
 Para desfazer tudo: "Aplicativos instalados" > BrOWSER > Desinstalar.
@@ -91,27 +93,41 @@ if (-not $SemIA) {
     Write-Host '[OK] Antigravity CLI (Google AI Pro) já instalado.'
   }
 
+  $faltam = @()
+  if (-not (Get-Command codex -ErrorAction SilentlyContinue)) { $faltam += '@openai/codex' }
+  if (-not (Get-Command claude -ErrorAction SilentlyContinue)) { $faltam += '@anthropic-ai/claude-code' }
+
   $temNode = (Get-Command npm -ErrorAction SilentlyContinue) -or (Test-Path 'C:\Program Files\nodejs\npm.cmd')
-  if (-not $temNode -and (Get-Command winget -ErrorAction SilentlyContinue)) {
+  if ($faltam -and -not $temNode -and (Get-Command winget -ErrorAction SilentlyContinue)) {
     Write-Host ''
     Write-Host 'Instalando Node.js para suporte a ChatGPT e Claude...'
     try {
       winget install OpenJS.NodeJS.LTS --silent --accept-package-agreements --accept-source-agreements | Out-Null
+      if ($LASTEXITCODE -ne 0) { throw "winget saiu com código $LASTEXITCODE" }
       $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
       $temNode = (Get-Command npm -ErrorAction SilentlyContinue)
     } catch {
-      Write-Host '[!] Node.js pulado.'
+      Write-Host "[!] Node.js não instalado: $($_.Exception.Message)"
     }
   }
 
-  if ($temNode) {
+  if ($faltam -and -not $temNode) {
+    Write-Host "[!] Sem npm neste computador; não instalados: $($faltam -join ', '). O Google AI Pro não depende deles."
+  } elseif ($faltam) {
     Write-Host ''
-    Write-Host 'Instalando ferramentas oficiais do ChatGPT (codex) e Claude...'
+    Write-Host "Instalando ferramentas oficiais: $($faltam -join ', ')..."
+    # Com 'Stop', o PowerShell 5.1 trata qualquer aviso do npm no stderr como erro fatal; e falha
+    # de executável não vira exceção. Quem diz se deu certo é o código de saída.
+    $ErrorActionPreference = 'Continue'
     try {
-      npm install -g @openai/codex @anthropic-ai/claude-code 2>&1 | Out-Null
-      Write-Host '[OK] ChatGPT (codex) e Claude instalados com sucesso.'
+      # npm.cmd, e não npm: o PowerShell escolheria o npm.ps1, que recebe a lista como um argumento só.
+      npm.cmd install -g $faltam 2>&1 | Out-Null
+      if ($LASTEXITCODE -ne 0) { throw "npm saiu com código $LASTEXITCODE" }
+      Write-Host '[OK] Instaladas com sucesso.'
     } catch {
-      Write-Host '[!] Falha ao instalar pacotes npm globais.'
+      Write-Host "[!] Não instaladas ($($faltam -join ', ')): $($_.Exception.Message)"
+    } finally {
+      $ErrorActionPreference = 'Stop'
     }
   }
 }

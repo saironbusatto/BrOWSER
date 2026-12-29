@@ -107,7 +107,7 @@ describe('navegadorInstalado: cada navegador no seu lugar', () => {
   // Ambiente falso: só existe o Chrome. Uma lista de caminhos compartilhada entre navegadores
   // diria que Edge, Vivaldi e Opera também estão instalados em qualquer máquina com Chrome — e a
   // pessoa perderia a instalação inteiro antes de ver o navegador.
-  const soChrome = { which: (exe: string) => (exe.includes('chrome') ? '/usr/bin/google-chrome' : null), existe: () => false };
+  const soChrome = { which: (exe: string) => (exe === 'google-chrome' ? '/usr/bin/google-chrome' : null), existe: () => false };
 
   it('reconhece o navegador que existe', () => {
     expect(navegadorInstalado('Chrome', soChrome)).toBe(true);
@@ -183,8 +183,19 @@ describe('juntar: o veredito final', () => {
   // tem, o do Linux tem, e o teste passava num e falhava no outro. O python3 é dado, não perguntado.
   it('avisa que o login do agy precisa de python3', () => {
     const agyPendente = [{ ia: 'agy' as const, instalado: true, conectado: false }];
-    expect(juntar({ ...base(), python3: false }, agyPendente).precisaPty).toBe(true);
-    expect(juntar({ ...base(), python3: true }, agyPendente).precisaPty).toBe(false);
+    const originalPlatform = process.platform;
+    const precisa = (plataforma: string, python3: boolean) => {
+      Object.defineProperty(process, 'platform', { value: plataforma, configurable: true });
+      return juntar({ ...base(), python3 }, agyPendente).precisaPty;
+    };
+    try {
+      expect(precisa('linux', false)).toBe(true);
+      expect(precisa('linux', true)).toBe(false);
+      // No Windows o login não usa pty: cobrar python3 lá mandava instalar algo sem efeito.
+      expect(precisa('win32', false)).toBe(false);
+    } finally {
+      Object.defineProperty(process, 'platform', { value: originalPlatform, configurable: true });
+    }
   });
 
   it('não reclama de python3 quando o agy não está instalado', () => {
@@ -233,7 +244,7 @@ describe('relatorio: o que a pessoa realmente lê', () => {
     expect(d.saida).toBe(1);
     expect(texto(d)).toContain('nenhum navegador Chromium');
     expect(texto(d)).toContain('nenhuma ferramenta de IA instalada');
-    expect(texto(d)).toContain('./bridge --install');
+    expect(texto(d)).toContain(process.platform === 'win32' ? 'bridge.exe --install' : './bridge --install');
     expect(texto(d)).not.toContain('Tudo pronto');
   });
 
