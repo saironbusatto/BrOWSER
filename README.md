@@ -85,7 +85,7 @@ needed on Linux and macOS, for the Google AI Pro login, which requires an intera
 
 ## Uninstall
 
-- **Windows:** Settings → Installed apps → BrOWSER → Uninstall (or the "Uninstall BrOWSER" shortcut in the Start Menu). It removes the bridge, the browser registrations and the local data.
+- **Windows:** Settings → Installed apps → BrOWSER → Uninstall. It removes the bridge, the browser registrations and the local data.
 - **Linux:** `~/.local/share/BrOWSER/install.sh --desinstalar` (or `bridge --uninstall` to remove only the registration and local data).
 - **Then remove the extension from the browser** — in neither case is that automatable.
 

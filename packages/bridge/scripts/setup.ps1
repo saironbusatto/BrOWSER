@@ -93,8 +93,12 @@ if (-not $SemIA) {
     Write-Host '[OK] Antigravity CLI (Google AI Pro) já instalado.'
   }
 
+  $faltam = @()
+  if (-not (Get-Command codex -ErrorAction SilentlyContinue)) { $faltam += '@openai/codex' }
+  if (-not (Get-Command claude -ErrorAction SilentlyContinue)) { $faltam += '@anthropic-ai/claude-code' }
+
   $temNode = (Get-Command npm -ErrorAction SilentlyContinue) -or (Test-Path 'C:\Program Files\nodejs\npm.cmd')
-  if (-not $temNode -and (Get-Command winget -ErrorAction SilentlyContinue)) {
+  if ($faltam -and -not $temNode -and (Get-Command winget -ErrorAction SilentlyContinue)) {
     Write-Host ''
     Write-Host 'Instalando Node.js para suporte a ChatGPT e Claude...'
     try {
@@ -107,18 +111,21 @@ if (-not $SemIA) {
     }
   }
 
-  if ($temNode) {
+  if ($faltam -and -not $temNode) {
+    Write-Host "[!] Sem npm neste computador; não instalados: $($faltam -join ', '). O Google AI Pro não depende deles."
+  } elseif ($faltam) {
     Write-Host ''
-    Write-Host 'Instalando ferramentas oficiais do ChatGPT (codex) e Claude...'
+    Write-Host "Instalando ferramentas oficiais: $($faltam -join ', ')..."
     # Com 'Stop', o PowerShell 5.1 trata qualquer aviso do npm no stderr como erro fatal; e falha
     # de executável não vira exceção. Quem diz se deu certo é o código de saída.
     $ErrorActionPreference = 'Continue'
     try {
-      npm install -g @openai/codex @anthropic-ai/claude-code 2>&1 | Out-Null
+      # npm.cmd, e não npm: o PowerShell escolheria o npm.ps1, que recebe a lista como um argumento só.
+      npm.cmd install -g $faltam 2>&1 | Out-Null
       if ($LASTEXITCODE -ne 0) { throw "npm saiu com código $LASTEXITCODE" }
-      Write-Host '[OK] ChatGPT (codex) e Claude instalados com sucesso.'
+      Write-Host '[OK] Instaladas com sucesso.'
     } catch {
-      Write-Host "[!] ChatGPT (codex) e Claude não instalados: $($_.Exception.Message)"
+      Write-Host "[!] Não instaladas ($($faltam -join ', ')): $($_.Exception.Message)"
     } finally {
       $ErrorActionPreference = 'Stop'
     }

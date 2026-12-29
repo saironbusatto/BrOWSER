@@ -85,7 +85,7 @@ Linux e no macOS, para o login do Google AI Pro, que exige terminal interativo.
 
 ## Desinstalar
 
-- **Windows:** Configurações → Aplicativos instalados → BrOWSER → Desinstalar (ou o atalho "Desinstalar BrOWSER" no Menu Iniciar). Remove a ponte, os registros nos navegadores e os dados locais.
+- **Windows:** Configurações → Aplicativos instalados → BrOWSER → Desinstalar. Remove a ponte, os registros nos navegadores e os dados locais.
 - **Linux:** `~/.local/share/BrOWSER/install.sh --desinstalar` (ou `bridge --uninstall` para só tirar o registro e os dados locais).
 - **Depois, remova a extensão do navegador** — em nenhum dos casos isso é automatizável.
 
