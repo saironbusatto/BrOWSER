@@ -58,7 +58,7 @@ Quem já preenche os mesmos formulários todo dia: notas fiscais, cadastros, ped
 
 Instalação
 
-A extensão está na Chrome Web Store. Ela conversa com uma ponte local (programa pequeno instalado no seu computador), porque uma extensão sozinha não consegue executar programas. A ponte é open source, auditável, e o instalador mostra o que vai fazer no seu computador. No Windows ele também instala as ferramentas oficiais de IA que faltarem.
+A extensão está na Chrome Web Store. Ela conversa com uma ponte local (programa pequeno instalado no seu computador), porque uma extensão sozinha não consegue executar programas. A ponte é open source, auditável, e o instalador mostra o que vai fazer no seu computador. No Windows, se você aceitar, ele também instala as ferramentas oficiais de IA que faltarem.
 
 Requisitos
 
