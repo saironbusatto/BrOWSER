@@ -65,6 +65,24 @@ jobs:
           # acharia que o pacote veio quebrado — que é o que aconteceu na primeira tentativa.
           New-Item -ItemType Directory -Force -Path packages/bridge/dist/extensao | Out-Null
           Copy-Item packages/extension/.output/chrome-mv3/* packages/bridge/dist/extensao/ -Recurse
+      # Quem responde "n" fica com a ponte e sem as IAs. Vem antes da instalação completa,
+      # enquanto a máquina ainda não tem nenhuma. Direto no setup.ps1: o .cmd consumiria a resposta.
+      - name: Recusar as IAs (responder n)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          foreach ($ia in 'agy', 'codex', 'claude') {
+            if (Get-Command $ia -ErrorAction SilentlyContinue) { throw "a máquina já veio com ${ia}: este teste não prova nada" }
+          }
+          $saida = 'n' | powershell -NoProfile -ExecutionPolicy Bypass -File packages\bridge\dist\setup.ps1 | Out-String
+          $saida
+          if ($LASTEXITCODE -ne 0) { throw "setup.ps1 saiu com código $LASTEXITCODE" }
+          if ($saida -notmatch 'o BrOWSER ser. instalado') { throw 'a recusa não foi lida' }
+          if (-not (Test-Path "$env:LOCALAPPDATA\BrOWSER\bridge.exe")) { throw 'bridge.exe não foi copiado' }
+          if (Test-Path "$env:LOCALAPPDATA\agy\bin\agy.exe") { throw 'instalou o agy mesmo com a recusa' }
+          foreach ($ia in 'codex', 'claude') {
+            if (Get-Command $ia -ErrorAction SilentlyContinue) { throw "instalou $ia mesmo com a recusa" }
+          }
       # Sem -semia: baixa as IAs de verdade, como na máquina da pessoa.
       - name: Instalar (instalar.cmd -sim)
         if: runner.os == 'Windows'

@@ -2,7 +2,7 @@
 # Uso: deixe este arquivo ao lado de bridge.exe, uninstall.ps1 e icone.ico e rode:
 #   powershell -ExecutionPolicy Bypass -File setup.ps1
 # Não pede administrador: tudo vai para o perfil do usuário (%LOCALAPPDATA% e HKCU).
-#   -Sim    aceito por compatibilidade; o instalador não faz perguntas
+#   -Sim    não pergunta nada: instala também as ferramentas de IA que faltarem
 #   -SemIA  não instala as ferramentas de IA nem o Node.js
 param([switch]$Sim, [switch]$SemIA, [string]$Versao = '0.5.1')
 $ErrorActionPreference = 'Stop'
@@ -26,7 +26,7 @@ BrOWSER $Versao - o que este instalador vai fazer no seu computador:
   4. No primeiro uso com o Gemini, adicionar o servidor "browser" e a regra "mcp(browser/*)"
      na configuração do Antigravity CLI (~\.gemini\antigravity-cli). Nada mais dessa configuração é alterado.
   5. Baixar e instalar o que faltar das ferramentas oficiais de IA: Antigravity CLI (Google),
-     Node.js (pelo winget), codex (OpenAI) e claude (Anthropic). Com -SemIA, este passo não acontece.
+     Node.js (pelo winget), codex (OpenAI) e claude (Anthropic). Este passo é opcional.
 
 Privacidade:
   - O BrOWSER não envia seus dados para nós. O conteúdo da página vai para a IA que VOCÊ
@@ -38,6 +38,19 @@ Privacidade:
 
 Para desfazer tudo: "Aplicativos instalados" > BrOWSER > Desinstalar.
 "@
+
+# Uma pergunta só, antes de tudo, e só quando há o que baixar.
+$temAgy = (Get-Command agy -ErrorAction SilentlyContinue) -or (Test-Path (Join-Path $env:LOCALAPPDATA 'agy\bin\agy.exe'))
+$faltam = @()
+if (-not (Get-Command codex -ErrorAction SilentlyContinue)) { $faltam += '@openai/codex' }
+if (-not (Get-Command claude -ErrorAction SilentlyContinue)) { $faltam += '@anthropic-ai/claude-code' }
+if (-not $Sim -and -not $SemIA -and ($faltam -or -not $temAgy)) {
+  Write-Host ''
+  if ((Read-Host 'Baixar e instalar as ferramentas de IA que faltam (item 5)? [S/n]') -match '^\s*n') {
+    $SemIA = $true
+    Write-Host 'Certo: só o BrOWSER será instalado. Para instalar as IAs depois, rode o instalador de novo.'
+  }
+}
 
 New-Item -ItemType Directory -Force -Path $destino | Out-Null
 foreach ($f in 'bridge.exe', 'uninstall.ps1', 'icone.ico') { Copy-Item (Join-Path $PSScriptRoot $f) (Join-Path $destino $f) -Force }
@@ -73,7 +86,6 @@ Set-ItemProperty -Path $chaveApp -Name EstimatedSize -Value $tamanhoKB -Type DWo
 # 2. Node.js + ChatGPT (codex) e Claude (claude) - se winget/npm estiverem disponíveis.
 $urlAgy = 'https://antigravity.google/cli/install.ps1'
 if (-not $SemIA) {
-  $temAgy = (Get-Command agy -ErrorAction SilentlyContinue) -or (Test-Path (Join-Path $env:LOCALAPPDATA 'agy\bin\agy.exe'))
   if (-not $temAgy) {
     Write-Host ''
     Write-Host 'Instalando Antigravity CLI (Google AI Pro)...'
@@ -92,10 +104,6 @@ if (-not $SemIA) {
   } else {
     Write-Host '[OK] Antigravity CLI (Google AI Pro) já instalado.'
   }
-
-  $faltam = @()
-  if (-not (Get-Command codex -ErrorAction SilentlyContinue)) { $faltam += '@openai/codex' }
-  if (-not (Get-Command claude -ErrorAction SilentlyContinue)) { $faltam += '@anthropic-ai/claude-code' }
 
   $temNode = (Get-Command npm -ErrorAction SilentlyContinue) -or (Test-Path 'C:\Program Files\nodejs\npm.cmd')
   if ($faltam -and -not $temNode -and (Get-Command winget -ErrorAction SilentlyContinue)) {

@@ -43,8 +43,8 @@ while something is missing, and tells you what to do.
 ### Windows
 
 1. Download `BrOWSER-windows.zip` from [Releases](https://github.com/saironbusatto/BrOWSER/releases) and **extract it** (do not click inside the zip: Windows would copy only the clicked file, and the installer would not find the rest).
-2. **Double-click `instalar.cmd`.** The installer shows what it will change on your computer and where your data goes, and then starts, without asking. You do not need to have Node, Bun, Python or npm.
-3. **It downloads and installs whichever official AI tools are missing**: Antigravity CLI (`agy`), Node.js (through `winget`; Windows may ask for administrator approval), `codex` and `claude`. To install only BrOWSER, run `instalar.cmd -semia`.
+2. **Double-click `instalar.cmd`.** The installer shows what it will change on your computer and where your data goes, and then asks a single question: whether to download the AI tools. You do not need to have Node, Bun, Python or npm.
+3. **If you accept (Enter), it downloads and installs whichever official AI tools are missing**: Antigravity CLI (`agy`), Node.js (through `winget`; Windows may ask for administrator approval), `codex` and `claude`. Answer `n` to install only BrOWSER. To skip the question, run `instalar.cmd -sim` (with the AI tools) or `instalar.cmd -semia` (without them).
 4. **Restart the browser** and load the extension from inside the extracted folder: `chrome://extensions` → Developer mode → Load unpacked → the `extensao` folder next to `instalar.cmd`.
 5. Check with `"%LOCALAPPDATA%\BrOWSER\bridge.exe" --doctor`.
 

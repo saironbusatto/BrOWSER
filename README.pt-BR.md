@@ -43,8 +43,8 @@ enquanto faltar algo, e diz o que fazer.
 ### Windows
 
 1. Baixe `BrOWSER-windows.zip` em [Releases](https://github.com/saironbusatto/BrOWSER/releases) e **extraia** (não clique dentro do zip: o Windows copiaria só o arquivo clicado, e o instalador não encontraria o resto).
-2. **Clique duas vezes em `instalar.cmd`.** O instalador mostra o que vai mudar no seu computador e onde os seus dados vão, e começa em seguida, sem perguntar. Você não precisa ter Node, Bun, Python ou npm.
-3. **Ele baixa e instala as ferramentas oficiais de IA que faltarem**: Antigravity CLI (`agy`), Node.js (pelo `winget`; o Windows pode pedir autorização de administrador), `codex` e `claude`. Para instalar só o BrOWSER, rode `instalar.cmd -semia`.
+2. **Clique duas vezes em `instalar.cmd`.** O instalador mostra o que vai mudar no seu computador e onde os seus dados vão, e faz uma única pergunta: se pode baixar as ferramentas de IA. Você não precisa ter Node, Bun, Python ou npm.
+3. **Se você aceitar (Enter), ele baixa e instala as ferramentas oficiais de IA que faltarem**: Antigravity CLI (`agy`), Node.js (pelo `winget`; o Windows pode pedir autorização de administrador), `codex` e `claude`. Responda `n` para instalar só o BrOWSER. Para pular a pergunta, rode `instalar.cmd -sim` (com as IAs) ou `instalar.cmd -semia` (sem elas).
 4. **Reinicie o navegador** e carregue a extensão de dentro da pasta extraída: `chrome://extensions` → Modo do desenvolvedor → Carregar sem compactação → a pasta `extensao` que está ao lado do `instalar.cmd`.
 5. Confira com `"%LOCALAPPDATA%\BrOWSER\bridge.exe" --doctor`.
 

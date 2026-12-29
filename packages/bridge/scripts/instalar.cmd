@@ -15,8 +15,8 @@ REM
 REM  Sem acentos de proposito: o console do .cmd usa a pagina de codigo do
 REM  sistema, e texto acentuado vira lixo em maquina fora do UTF-8.
 REM
-REM    instalar.cmd          mostra o que vai fazer e instala
-REM    instalar.cmd -sim     nao espera tecla no fim (CI)
+REM    instalar.cmd          mostra o que vai fazer, pergunta sobre as IAs e instala
+REM    instalar.cmd -sim     nao pergunta nem espera tecla no fim (CI)
 REM ===================================================================
 
 echo.
