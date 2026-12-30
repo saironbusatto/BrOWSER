@@ -18,7 +18,10 @@ export type Campo = {
 export type Comandos = {
   abrir: { args: { url: string }; result: { tabId: number } };
   ler_campos: { args: Record<string, never>; result: { url: string; titulo: string; campos: Campo[] } };
-  preencher: { args: { ref: number; valor: string }; result: { valor: string } };
+  // `segredo`: o valor veio da pessoa pelo painel (pedir_senha). Campo de senha só aceita assim.
+  preencher: { args: { ref: number; valor: string; segredo?: true }; result: { valor: string } };
+  // Confere que a ref é campo de senha e diz de quem é: a origem do frame dela, que pode não ser a da aba.
+  alvo_senha: { args: { ref: number }; result: { origem: string } };
   clicar: { args: { ref: number }; result: { ok: true } };
   // A página como árvore: texto e controles juntos, com hierarquia e ref (extension/utils/arvore.ts).
   // `texto` é o que a IA lê; `campos` é o que a ponte guarda para conferir cada clique.
@@ -158,6 +161,8 @@ export type Pedir = {
   // Conversa do painel (a lixeira começa outra). Com ela a ponte retoma a sessão do CLI, e a
   // segunda mensagem sabe o que a primeira pediu.
   conversaId?: string;
+  // Última sessão de cada CLI nesta conversa: a ponte as perde ao reiniciar, a extensão não.
+  sessoes?: Partial<Record<Ia, string>>;
 };
 
 // extensão -> ponte: o usuário respondeu a uma pergunta da IA
@@ -167,6 +172,7 @@ export type RespostaUsuario = {
   perguntaId: string;
   resposta: string;
   respostasCampos?: Record<string, string>;
+  segredo?: true; // senha: nunca entra na conversa guardada
 };
 
 // extensão -> ponte: telemetria passiva de formulário aprendida pelo content script
@@ -266,8 +272,9 @@ export type Evento =
       pergunta: string;
       campos?: string[];
       opcoes?: string[];
+      segredo?: true;
     }
-  | { tipo: 'resultado'; pedidoId: string; ok: boolean; ia?: Ia; texto: string }
+  | { tipo: 'resultado'; pedidoId: string; ok: boolean; ia?: Ia; texto: string; sessao?: string }
   // A pessoa apertou Parar: não é falha da IA, é a soberania do usuário (Termos §7.3).
   | { tipo: 'parado'; pedidoId: string; ia?: Ia; texto: string }
   | { tipo: 'status_assinaturas'; assinaturas: ItemAssinatura[]; iaAtiva: Ia }

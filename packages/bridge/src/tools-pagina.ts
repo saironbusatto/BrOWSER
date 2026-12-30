@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { motivoEnvioIrreversivel, recusaEnvio } from './envio';
 import { agirEVer } from './mudancas';
 import type { PassoGuardado } from './receitas';
+import { lembrarSenha } from './segredos';
 
 export type DepsPagina = {
   enviar: <C extends Cmd>(cmd: C, args: Comandos[C]['args']) => Promise<Comandos[C]['result']>;
@@ -39,7 +40,8 @@ export async function verMudanca<T>(
   return v;
 }
 
-export function registrarToolsPagina(s: McpServer, d: DepsPagina): void {
+/** `pedirSenha` mostra a pergunta no painel e devolve o que a pessoa digitou (undefined: não informou). */
+export function registrarToolsPagina(s: McpServer, d: DepsPagina, pedirSenha: (pergunta: string) => Promise<string | undefined>): void {
   s.registerTool(
     'ler_campos',
     {
@@ -88,6 +90,35 @@ export function registrarToolsPagina(s: McpServer, d: DepsPagina): void {
       const r = await d.enviar('preencher', { ref, valor });
       d.anotar('preencher', d.campos().get(ref)?.nome);
       return texto(r);
+    },
+  );
+
+  // A senha vai do painel para a página sem passar pela IA, que só fica sabendo que foi preenchida.
+  s.registerTool(
+    'pedir_senha',
+    {
+      description:
+        'Pede uma senha à pessoa e preenche o campo de senha com o que ela digitar. É o ÚNICO jeito de preencher campo de senha: você nunca vê o valor.',
+      inputSchema: { ref: z.number().int().describe('ref do campo de senha') },
+    },
+    async ({ ref }) => {
+      if (!d.temPedido()) return texto({ erro: 'Nenhum pedido ativo no momento' });
+      // A origem vem do navegador, não da IA nem da página, e vem primeiro: é o que a pessoa confere.
+      // O nome do campo é texto da página: sem aspas nem quebra, para não se passar pelo aviso.
+      const { origem } = await d.enviar('alvo_senha', { ref });
+      const nome = (d.campos().get(ref)?.nome ?? '')
+        .replace(/["“”\s]+/g, ' ')
+        .trim()
+        .slice(0, 40);
+      const senha = await pedirSenha(
+        `Digite a senha para ${origem}. Ela vai direto para a página; a IA não vê.${nome ? ` (Campo: "${nome}")` : ''}`,
+      );
+      if (!senha) return texto({ erro: 'A pessoa não informou a senha. Não insista: siga sem ela ou encerre.' });
+      const depois = await d.enviar('alvo_senha', { ref }).catch(() => undefined);
+      if (depois?.origem !== origem) return texto({ erro: 'A página mudou enquanto a pessoa digitava. A senha não foi usada.' });
+      lembrarSenha(senha);
+      await d.enviar('preencher', { ref, valor: senha, segredo: true });
+      return puro('Senha preenchida.');
     },
   );
 

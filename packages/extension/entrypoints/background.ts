@@ -4,13 +4,26 @@ import { ehCmdConector, executarConector } from '../utils/acoes-conector';
 import { lerDados, sondarSite } from '../utils/bastidor';
 import {
   anotarNaConversa,
+  atenderPainel,
   ehEventoDoPedido,
   lerConversa,
   type MensagemPainel,
   pedidoEmAndamento,
-  recomecarConversa,
+  SENHA_OCULTA,
+  sessoesDe,
 } from '../utils/conversa-log';
-import { clicarDom, fecharLeitura, type LeituraDom, lerCamposDom, preencherDom } from '../utils/dom-fallback';
+import {
+  clicarDom,
+  conferirSegredo,
+  ehCaptcha,
+  ehOutraOrigem,
+  fecharLeitura,
+  type LeituraDom,
+  lerCamposDom,
+  mascararSecreto,
+  preencherDom,
+  tipoDom,
+} from '../utils/dom-fallback';
 import { foraDoGrupo, trazerParaOGrupo, vigiarPainel } from '../utils/grupo-abas';
 import { lerEstrutura } from '../utils/leitura-estrutura';
 import { extrairTextoDaPagina, LIMITE_PADRAO } from '../utils/pagina-texto';
@@ -23,17 +36,6 @@ const REF_BASE_DOM = 1_000_000;
 const BLOQUEIO_DEBUGGER = /cannot access|cannot attach|another debugger|already attached|not allowed|chrome-extension:\/\//i;
 let abasSemDebugger = new Set<number>(); // espelho de SESSAO_SEM_DEBUGGER
 let refsDom = new Map<number, { frameId: number; refLocal: number }>(); // espelho de SESSAO_REFS
-
-// Iframe http(s) de OUTRA origem (formulário HubSpot, Typeform, pagamento…) roda em outro processo:
-// a sessão do chrome.debugger na aba não enxerga dentro dele. Esses frames vão pelo DOM; o resto, CDP.
-function ehOutraOrigem(urlFrame: string | undefined, origemTopo: string): boolean {
-  if (!urlFrame || !/^https?:/.test(urlFrame)) return false;
-  try {
-    return new URL(urlFrame).origin !== origemTopo;
-  } catch {
-    return false;
-  }
-}
 
 async function lerViaDom(tabId: number, frameIds?: number[]): Promise<{ principal?: LeituraDom; campos: Campo[] }> {
   const target = frameIds ? { tabId, frameIds } : { tabId, allFrames: true };
@@ -52,17 +54,6 @@ async function lerViaDom(tabId: number, frameIds?: number[]): Promise<{ principa
   }
   return { principal, campos };
 }
-
-// Captcha é medida de segurança: fica com o usuário. A IA nem vê os controles dele.
-const CAPTCHA = /(^|\.)(recaptcha\.net|hcaptcha\.com|challenges\.cloudflare\.com)$|google\.com\/recaptcha|gstatic\.com\/recaptcha/i;
-const ehCaptcha = (url: string) => {
-  try {
-    const u = new URL(url);
-    return CAPTCHA.test(u.hostname) || CAPTCHA.test(u.hostname + u.pathname);
-  } catch {
-    return false;
-  }
-};
 
 async function lerIframesDeOutraOrigem(tabId: number, urlTopo: string): Promise<Campo[]> {
   const frames = (await chrome.webNavigation.getAllFrames({ tabId }).catch(() => null)) ?? [];
@@ -113,7 +104,9 @@ async function naPaginaDom<A extends unknown[], R>(ref: number, func: (refLocal:
     func: func as (...a: unknown[]) => R,
     args: [alvoRef.refLocal, ...args],
   });
-  return r?.result as R;
+  // O Chrome engole o erro da função injetada e devolve null: sem isto, falha virava "feito".
+  if (r?.result == null) throw new Error('a página recusou a ação neste campo (senha só entra por pedir_senha). Leia os campos de novo');
+  return r.result as R;
 }
 
 // Papéis da árvore de acessibilidade que o LLM pode preencher ou clicar.
@@ -209,13 +202,10 @@ export default defineBackground(() => {
   // Painel lateral -> ponte.
   chrome.runtime.onMessage.addListener((msg: MensagemExtensao | MensagemPainel, _remetente, responder) => {
     // A conversa mora aqui (utils/conversa-log.ts): o painel pede ao abrir e manda zerar na lixeira.
-    if (msg?.tipo === 'historico') {
-      lerConversa().then(responder);
+    const daConversa = atenderPainel(msg);
+    if (daConversa) {
+      daConversa.then(responder);
       return true; // resposta assíncrona
-    }
-    if (msg?.tipo === 'limpar_conversa') {
-      recomecarConversa().then(responder);
-      return true;
     }
     if (msg?.tipo === 'pedido') {
       if (!porta) {
@@ -232,9 +222,9 @@ export default defineBackground(() => {
       trazerParaOGrupo(msg.tabId)
         .catch((e) => console.warn('grupo de abas:', e))
         .then(() => definirAlvo(msg.tabId))
-        .then(() => {
+        .then(async () => {
           ligarTeia(msg.tabId, 'IA conectada. Assumindo controle…').catch(() => {});
-          porta?.postMessage(msg);
+          porta?.postMessage({ ...msg, sessoes: sessoesDe((await lerConversa()).registros) });
         })
         .catch(() => {});
       responder({ ok: true });
@@ -253,7 +243,7 @@ export default defineBackground(() => {
       return;
     }
     if (msg?.tipo === 'resposta_usuario') {
-      anotarNaConversa({ tipo: 'resposta', perguntaId: msg.perguntaId, texto: msg.resposta });
+      anotarNaConversa({ tipo: 'resposta', perguntaId: msg.perguntaId, texto: msg.segredo ? SENHA_OCULTA : msg.resposta });
       if (alvo) ligarTeia(alvo, 'Resposta recebida! Continuando na página…').catch(() => {});
       porta?.postMessage(msg);
       responder({ ok: true });
@@ -461,8 +451,12 @@ async function executar(p: Pedido): Promise<unknown> {
       return lerCamposComPlanoB();
     case 'preencher': {
       const a = p.args as Comandos['preencher']['args'];
-      return a.ref >= REF_BASE_DOM ? naPaginaDom(a.ref, preencherDom, [a.valor]) : preencher(a.ref, a.valor, sensiveis.has(a.ref));
+      return a.ref >= REF_BASE_DOM
+        ? naPaginaDom(a.ref, preencherDom, [a.valor, !!a.segredo])
+        : preencher(a.ref, a.valor, sensiveis.has(a.ref), a.segredo);
     }
+    case 'alvo_senha':
+      return alvoSenha((p.args as Comandos['alvo_senha']['args']).ref);
     case 'clicar': {
       const ref = (p.args as Comandos['clicar']['args']).ref;
       return ref >= REF_BASE_DOM ? naPaginaDom(ref, clicarDom, []) : clicar(ref);
@@ -715,14 +709,20 @@ async function lerCampos(): Promise<LeituraDom> {
   return { url: titulo.result.value.url, titulo: titulo.result.value.titulo, campos };
 }
 
-/** `valor` com a senha trocada por um marcador: nunca ecoa o segredo no HUD da página. */
-function mascararSecreto(valor: string, sensivel: boolean): string {
-  return sensivel ? '[senha]' : valor.length > 20 ? `${valor.slice(0, 18)}…` : valor;
+async function alvoSenha(ref: number): Promise<{ origem: string }> {
+  const noFrame = ref >= REF_BASE_DOM;
+  conferirSegredo(noFrame ? await naPaginaDom(ref, tipoDom, []) : await noElemento<string>(ref, 'function(){return this.type}'), true);
+  // Ref do CDP é sempre da origem da aba; a do DOM pode ser de um iframe de outro site.
+  const frameId = noFrame ? refsDom.get(ref)!.frameId : 0;
+  const { origin } = new URL((await chrome.webNavigation.getFrame({ tabId: await abaAlvo(), frameId }))?.url ?? '');
+  if (origin === 'null') throw new Error('não dá para confirmar de que site é este campo de senha');
+  return { origem: origin };
 }
 
-async function preencher(ref: number, valor: string, sensivel = false) {
-  if (alvo) atualizarTeia(alvo, `Preenchendo: ${mascararSecreto(valor, sensivel)}`);
+async function preencher(ref: number, valor: string, sensivel = false, segredo = false) {
   const tipo = await noElemento<string>(ref, 'function(){return this.tagName==="SELECT"?"select":(this.type||"text")}');
+  conferirSegredo(tipo, segredo);
+  if (alvo) atualizarTeia(alvo, `Preenchendo: ${mascararSecreto(valor, sensivel || segredo)}`);
 
   if (tipo === 'select') {
     await noElemento(
@@ -764,7 +764,8 @@ async function preencher(ref: number, valor: string, sensivel = false) {
   }
   // Campo sensível: confirma que gravou, sem devolver o texto. A IA precisa da confirmação, não
   // do segredo — e o retorno também é registrado no log da ponte.
-  if (sensivel) return { valor: '[senha preenchida]' };
+  if (segredo) await noElemento(ref, 'function(){this.setAttribute("data-browser-segredo","")}'); // esconderSenhasDom
+  if (sensivel || segredo) return { valor: '[senha preenchida]' };
   return {
     valor: await noElemento<string>(ref, 'function(){return this.type==="checkbox"||this.type==="radio"?String(this.checked):this.value}'),
   };

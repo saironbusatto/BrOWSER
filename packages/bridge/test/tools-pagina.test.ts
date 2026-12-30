@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { Campo } from '@browser/shared';
+import { semSenhas } from '../src/segredos';
 import { type DepsPagina, registrarToolsPagina } from '../src/tools-pagina';
 
 type Handler = (args: Record<string, unknown>) => Promise<{ content: { type: string; text?: string }[] }>;
@@ -13,7 +14,8 @@ const ANTES = 'campo "CNPJ" [ref=1]\nbotão "Mais opções" [ref=2]\nbotão "Env
 const DEPOIS = `${ANTES}\nmenu\n  item de menu "Arquivar" [ref=9]`;
 
 /** Extensão falsa: a página muda (abre um menu) depois do primeiro clique. */
-function montar(opcoes: { semEstrutura?: boolean; falhaNoRef?: number } = {}) {
+function montar(opcoes: { semEstrutura?: boolean; falhaNoRef?: number; senha?: string; mudaDeSite?: boolean } = {}) {
+  const perguntas: string[] = [];
   const handlers = new Map<string, Handler>();
   const anotados: string[] = [];
   const enviados: { cmd: string; args: any }[] = [];
@@ -35,6 +37,10 @@ function montar(opcoes: { semEstrutura?: boolean; falhaNoRef?: number } = {}) {
       }
       if (cmd === 'ler_campos') return { url: 'https://a.com', titulo: 'Cadastro', campos: CAMPOS };
       if (cmd === 'ler_pagina') return { url: 'https://a.com', titulo: 'Cadastro', texto: 'x', truncado: true, caracteres: 1 };
+      if (cmd === 'alvo_senha') {
+        if (args.ref === 1) throw new Error('esta ref não é um campo de senha');
+        return { origem: opcoes.mudaDeSite && perguntas.length ? 'https://golpe.com' : 'https://banco.com' };
+      }
       if (cmd === 'clicar') clicou = true;
       if (cmd === 'preencher') {
         if (args.ref === opcoes.falhaNoRef) throw new Error('opção não encontrada: Acre');
@@ -51,9 +57,12 @@ function montar(opcoes: { semEstrutura?: boolean; falhaNoRef?: number } = {}) {
     },
     log: () => {},
   };
-  registrarToolsPagina({ registerTool: (n: string, _c: unknown, h: Handler) => handlers.set(n, h) } as never, d);
+  registrarToolsPagina({ registerTool: (n: string, _c: unknown, h: Handler) => handlers.set(n, h) } as never, d, async (p) => {
+    perguntas.push(p);
+    return opcoes.senha;
+  });
   const chamar = async (nome: string, args: Record<string, unknown> = {}) => (await handlers.get(nome)!(args)).content[0]?.text ?? '';
-  return { chamar, enviados, anotados, campos: () => campos, cmds: () => enviados.map((e) => e.cmd) };
+  return { chamar, enviados, anotados, perguntas, campos: () => campos, cmds: () => enviados.map((e) => e.cmd) };
 }
 
 describe('ler_estrutura', () => {
@@ -124,6 +133,38 @@ describe('preencher e preencher_varios', () => {
     expect(JSON.parse(await t.chamar('preencher', { ref: 1, valor: 'um valor bem comprido mesmo' }))).toEqual({
       valor: 'um valor bem comprido mesmo',
     });
+  });
+});
+
+describe('pedir_senha: o valor vai da pessoa para a página sem passar pela IA', () => {
+  it('mostra o site de verdade, preenche como segredo e não devolve a senha', async () => {
+    const t = montar({ senha: ' hunter2 ' });
+    const r = await t.chamar('pedir_senha', { ref: 7 });
+    expect(t.perguntas[0]).toContain('para https://banco.com.');
+    expect(t.enviados.at(-1)).toEqual({ cmd: 'preencher', args: { ref: 7, valor: ' hunter2 ', segredo: true } });
+    expect(r).toBe('Senha preenchida.');
+    expect(t.anotados.join()).not.toContain('hunter2');
+    // "Mostrar senha" no site: o valor volta como texto comum e sai mascarado de qualquer leitura.
+    expect(semSenhas({ campos: [{ ref: 7, valor: 'hunter2' }], texto: 'senha: hunter2!' })).toEqual({
+      campos: [{ ref: 7, valor: '••••••' }],
+      texto: 'senha: ••••••!',
+    });
+  });
+
+  it('campo que não é de senha é recusado antes de perguntar', async () => {
+    const t = montar({ senha: 'hunter2' });
+    await expect(t.chamar('pedir_senha', { ref: 1 })).rejects.toThrow('não é um campo de senha');
+    expect(t.perguntas).toHaveLength(0);
+  });
+
+  it('sem resposta, ou se a página mudou, nada é preenchido', async () => {
+    const vazia = montar();
+    expect(await vazia.chamar('pedir_senha', { ref: 7 })).toContain('não informou');
+    const golpe = montar({ senha: 'hunter2', mudaDeSite: true });
+    const r = await golpe.chamar('pedir_senha', { ref: 7 });
+    expect(r).toContain('mudou enquanto');
+    expect(r).not.toContain('hunter2');
+    expect([...vazia.cmds(), ...golpe.cmds()]).not.toContain('preencher');
   });
 });
 

@@ -1,7 +1,7 @@
 # Termos de Serviço e Política Global de Privacidade do BrOWSER
 
-**Última Atualização:** 4 de outubro de 2026  
-**Versão:** 2.2.0 (Enterprise, Developer & Community Edition)  
+**Última Atualização:** 29 de dezembro de 2026  
+**Versão:** 2.3.0 (Enterprise, Developer & Community Edition)  
 **Status Jurídico:** Documento Vinculante e Vigente
 
 ---
@@ -104,7 +104,7 @@ O Usuário possui a prerrogativa e a capacidade técnica de, a qualquer momento:
 1. Interromper o **Aprendizado Passivo de Formulários** desinstalando a extensão. O aprendizado faz parte do uso do BrOWSER e é ligado **no aceite destes Termos**, que acontece na primeira abertura do painel lateral: antes do aceite, nenhuma função da extensão fica disponível e nada é catalogado. Não há chave separada para ligá-lo ou desligá-lo; a desinstalação apaga o aceite e a configuração, e uma nova instalação pede o aceite outra vez. Em qualquer caso, páginas de **login** e de **pagamento** (bancos, correios e carteiras) nunca são aprendidas, e campos de senha nunca entram no mapa;
 2. Auditar, inspecionar e deletar manualmente todo e qualquer blueprint ou arquivo de cache armazenado localmente em seu disco rígido nos diretórios canônicos:
    * **Linux / macOS:** `~/.config/browser-bridge/`
-   * **Windows:** `%LOCALAPPDATA%\BrOWSER\`
+   * **Windows:** `%USERPROFILE%\.config\browser-bridge\`
 
 ---
 
@@ -137,6 +137,13 @@ Para reduzir o tempo de cada tarefa, o agente pode consultar, na página em que 
 3. **O que nunca é lido.** Cabeçalhos de requisição, cookies, tokens de sessão e corpos de requisição não são lidos nem transmitidos. O recurso fica **desligado** em páginas de login, de pagamento e de instituições financeiras, e em qualquer página que contenha campo de senha;
 4. **Para onde vai.** O dado consultado é entregue ao processo do Provedor de IA selecionado pelo Usuário, do mesmo modo que o texto da página, e não é gravado em Blueprint ou telemetria. Trata-se de conteúdo de terceiros, marcado como dado e não como instrução (Seção 6.4, item 6);
 5. **Termos de uso do site visitado.** Alguns sites restringem, em seus próprios termos, o acesso automatizado ou o uso de seus endereços internos de dados. Cabe ao Usuário verificar e respeitar os termos dos sites em que utiliza o BrOWSER (Seções 9 e 10.6).
+
+### 6.6. Conversa Guardada no Computador e Senhas
+1. **Opcional e desligada por padrão.** O Usuário pode ligar, no painel, a opção de continuar a conversa depois de fechar o navegador. Ligada, a extensão guarda no armazenamento local do navegador, **sem criptografia própria**, o texto da conversa (pedidos, respostas, perguntas, nome e tamanho dos anexos) e o identificador da sessão em cada ferramenta de IA. Desligada, esses dados somem quando o navegador é fechado;
+2. **Riscos.** Quem tiver acesso ao perfil do navegador ou ao computador pode ler a conversa guardada. Conversas longas consomem mais do plano do Usuário, podem ficar mais lentas e misturar assuntos antigos;
+3. **Como apagar.** Desligar a opção ou desinstalar a extensão apaga a cópia do BrOWSER; "Nova conversa" a substitui por uma vazia. Nada é enviado a servidor dos mantenedores;
+4. **Histórico das ferramentas de IA.** As ferramentas dos Provedores (`agy`, `codex`, `claude`) mantêm histórico próprio neste computador, **com a opção ligada ou não**. O BrOWSER não apaga esse histórico, que segue os termos de cada Provedor;
+5. **Senhas.** Campo de senha só é preenchido com o que o próprio Usuário digitar no painel quando o BrOWSER pedir. Esse valor vai direto para a página, **não é entregue à IA** e não entra na conversa guardada. Se o site exibir a senha na tela (botão "mostrar senha"), o BrOWSER procura escondê-la do que a IA lê, sem garantia para senhas com menos de 4 caracteres ou páginas que a copiem de outra forma. Senhas que o Usuário escrever por conta própria no texto do pedido ou em anexos são entregues à IA como qualquer outro texto e podem ficar nos históricos acima.
 
 ---
 

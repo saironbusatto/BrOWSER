@@ -38,6 +38,7 @@ export const TOOLS = [
   'fazer_passos',
   'ler_pagina',
   'perguntar_ao_usuario',
+  'pedir_senha',
   'consultar_blueprint',
   // Nível 1 (tools-navegador.ts)
   'navegar',
@@ -134,7 +135,8 @@ Diretrizes de atuação:
    * Mapeie os dados estruturados dos anexos para os campos da página e preencha diretamente sem rodeios.
 
 5. SE FALTAR DADO ESSENCIAL:
-   * Chame 'perguntar_ao_usuario' apenas para dados faltantes indispensáveis (ex.: CPF, senha, confirmação de escolha).
+   * Chame 'perguntar_ao_usuario' apenas para dados faltantes indispensáveis (ex.: CPF, confirmação de escolha).
+   * Senha: SEMPRE 'pedir_senha' com a ref do campo. Nunca peça, repita nem escreva uma senha.
    * Após a resposta, aplique e finalize rapidamente.
 
 6. PROMPTS E TEXTOS SOLICITADOS:
@@ -550,6 +552,7 @@ export async function executar(
     // antes de passar para a próxima.
     if (!r.ok && sessao && !r.negadas?.length) {
       log(`retomar ${ia} ${sessao} falhou; rodando sem sessão`);
+      avisar('A IA falhou ao continuar a conversa. Tentando de novo, sem a memória dela.', 'geral');
       r = await recuperar(await rodar(ia, pedido, mcp, arquivos, blueprint, modeloDe(ia), undefined, skills));
       if (cancelado) return parado;
     }
