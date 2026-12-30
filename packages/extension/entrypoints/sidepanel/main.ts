@@ -8,6 +8,7 @@ import { aplicarEvento, appendUserMessage, iniciarChat, iniciarPedido, limparCha
 import { blocoConectores, iniciarConectores } from './conectores-ui';
 import { CHAVE_CONTAS, contaAtiva, largarConta, lerContas, usarConta, visaoConta } from './contas';
 import { escapeHtml, urlSegura } from './escape';
+import { iniciarGuardarSessao } from './guardar-sessao';
 import { iconeMarca } from './icones';
 import { rodaModelo } from './roda-modelo';
 import { CHAVE_TERMOS, registroDeAceite, termosAceitos } from './termos';
@@ -701,6 +702,8 @@ iniciarConectores({
   aoAnexar: (arquivos) => void processarArquivos(arquivos),
   avisar: (titulo, erro, detalhe) => showToast(titulo, erro ? 'error' : 'success', detalhe),
 });
+
+iniciarGuardarSessao((titulo, erro, detalhe) => showToast(titulo, erro ? 'error' : 'success', detalhe));
 
 // Contas liberadas primeiro, status depois: sem isso o primeiro status pintava tudo desconectado.
 chrome.storage.local.get(CHAVE_CONTAS).then((r) => {

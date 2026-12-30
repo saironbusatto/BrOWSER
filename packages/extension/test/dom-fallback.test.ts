@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
 import { JSDOM } from 'jsdom';
-import { lerCamposDom, preencherDom } from '../utils/dom-fallback';
+import { conferirSegredo, ehCaptcha, ehOutraOrigem, esconderSenhasDom, lerCamposDom, preencherDom, tipoDom } from '../utils/dom-fallback';
 
 // O plano B roda dentro da página real, então o teste monta um DOM de verdade: o que importa não é
 // a função isolada, é o que a IA enxergaria naquele campo.
@@ -75,11 +75,49 @@ describe('Segredo nunca sai da página (plano B por DOM)', () => {
     montar('<label>Senha <input type="password" id="p"></label>');
     const ref = lerCamposDom().campos.find((c) => c.papel === 'password')!.ref;
 
-    const r = preencherDom(ref, 'outra-seenha-123');
+    const r = preencherDom(ref, 'outra-seenha-123', true);
 
     expect((document.getElementById('p') as HTMLInputElement).value).toBe('outra-seenha-123');
     expect(r.valor).toBe('[senha preenchida]');
     expect(r.valor).not.toContain('outra-seenha-123');
+  });
+
+  it('a IA não preenche senha, e a senha da pessoa não entra em campo comum', () => {
+    montar('<input type="password" id="p" aria-label="Senha"><input id="n" aria-label="Nome">');
+    const campos = lerCamposDom().campos;
+    const ref = (nome: string) => campos.find((c) => c.nome === nome)!.ref;
+
+    expect(() => preencherDom(ref('Senha'), 'inventada')).toThrow('pedir_senha');
+    expect(() => preencherDom(ref('Nome'), 'hunter2', true)).toThrow('não é um campo de senha');
+    expect((document.getElementById('p') as HTMLInputElement).value).toBe('');
+    expect((document.getElementById('n') as HTMLInputElement).value).toBe('');
+
+    // A mesma regra no caminho principal (background.ts).
+    expect(() => conferirSegredo('password', false)).toThrow('pedir_senha');
+    expect(() => conferirSegredo('text', true)).toThrow('não é um campo de senha');
+    expect(() => conferirSegredo('password', true)).not.toThrow();
+    expect(() => conferirSegredo('text', false)).not.toThrow();
+  });
+
+  it('senha revelada pelo site volta a ficar escondida antes da foto', () => {
+    montar('<input type="password" id="p"><input id="n">');
+    const ref = lerCamposDom().campos.find((c) => c.papel === 'password')!.ref;
+    expect(tipoDom(ref)).toBe('password');
+    expect(tipoDom(99)).toBe('');
+    preencherDom(ref, 'hunter2', true);
+    const p = document.getElementById('p') as HTMLInputElement;
+    p.type = 'text'; // o "mostrar senha" do site
+    esconderSenhasDom();
+    expect(p.type).toBe('password');
+    expect((document.getElementById('n') as HTMLInputElement).type).toBe('text');
+  });
+
+  it('iframe de outro site é reconhecido', () => {
+    expect(ehOutraOrigem('https://evil.com/x', 'https://banco.com')).toBe(true);
+    expect(ehOutraOrigem('https://banco.com/x', 'https://banco.com')).toBe(false);
+    expect(ehOutraOrigem('about:blank', 'https://banco.com')).toBe(false);
+    expect(ehCaptcha('https://banco.com/login')).toBe(false);
+    expect(ehCaptcha('about:blank')).toBe(false);
   });
 
   it('outros campos continuam devolvendo o valor gravado', () => {

@@ -33,6 +33,20 @@
 
         <div id="login-container"></div>
 
+        <section class="conectores-bloco" aria-labelledby="guardar-titulo">
+          <div class="conectores-titulo">Conversa</div>
+          <div class="conector-linha">
+            <div class="conector-info">
+              <span id="guardar-titulo" class="conector-nome">Continuar depois de fechar o navegador</span>
+            </div>
+            <button type="button" id="sw-guardar-sessao" class="plan-switch" role="switch" aria-checked="false"
+                    aria-labelledby="guardar-titulo" aria-describedby="guardar-bom guardar-ruim guardar-nota"></button>
+          </div>
+          <p id="guardar-bom" class="conectores-nota"><strong>Bom:</strong> a IA lembra do que vocês já fizeram, e você não precisa explicar de novo. A memória é de cada IA: se trocar, a outra não sabe.</p>
+          <p id="guardar-ruim" class="conectores-nota"><strong>Ruim:</strong> a conversa fica guardada neste computador, e quem usa o seu perfil pode vê-la. Conversa longa gasta mais do seu plano, pode ficar mais lenta e misturar assuntos antigos.</p>
+          <p id="guardar-nota" class="conectores-nota">Desligar apaga a cópia do BrOWSER. As ferramentas de IA guardam o histórico delas à parte. Para começar do zero, use a lixeira.</p>
+        </section>
+
         <div class="sheet-security-banner">
           <svg viewBox="0 0 16 16" fill="currentColor">
             <path fill-rule="evenodd" d="M8 1a3.5 3.5 0 0 0-3.5 3.5V7A1.5 1.5 0 0 0 3 8.5v5A1.5 1.5 0 0 0 4.5 15h7a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 11.5 7V4.5A3.5 3.5 0 0 0 8 1Zm2 6V4.5a2 2 0 1 0-4 0V7h4Z" clip-rule="evenodd"/>
@@ -104,7 +118,7 @@
             <span class="termos-item-icon">🔒</span>
             <div>
               <strong>Garantia Zero PII & Privacidade</strong>
-              <p>Nenhum valor digitado, senha ou número de cartão é gravado ou compartilhado. Ao aceitar, o BrOWSER aprende a estrutura dos formulários que você preenche (só rótulos e botões, nunca os valores) e guarda isso neste computador. Páginas de login e de pagamento nunca são aprendidas.</p>
+              <p>A senha que o BrOWSER pede vai do painel direto para a página, sem passar pela IA; não escreva senhas na conversa. Se você ligar a opção de continuar depois de fechar o navegador, a conversa fica guardada neste computador. Ao aceitar, o BrOWSER aprende a estrutura dos formulários que você preenche (só rótulos e botões, nunca os valores) e guarda isso neste computador. Páginas de login e de pagamento nunca são aprendidas.</p>
             </div>
           </div>
           <div class="termos-card-item">

@@ -127,7 +127,50 @@ export function lerCamposDom(): LeituraDom {
   return { url: location.href, titulo: document.title, campos };
 }
 
-export function preencherDom(ref: number, valor: string): { valor: string } {
+/** Senha só entra pela mão da pessoa (pedir_senha), e o que ela digitou só entra em campo de senha. */
+export function conferirSegredo(tipo: string, segredo: boolean): void {
+  if (tipo === 'password' && !segredo) throw new Error('campo de senha só a pessoa preenche: use pedir_senha com esta ref');
+  if (tipo !== 'password' && segredo) throw new Error('esta ref não é um campo de senha: nada foi preenchido');
+}
+
+// Iframe http(s) de OUTRA origem (formulário HubSpot, Typeform, pagamento…) roda em outro processo:
+// a sessão do chrome.debugger na aba não enxerga dentro dele. Esses frames vão pelo DOM; o resto, CDP.
+export function ehOutraOrigem(urlFrame: string | undefined, origemTopo: string): boolean {
+  if (!urlFrame || !/^https?:/.test(urlFrame)) return false;
+  try {
+    return new URL(urlFrame).origin !== origemTopo;
+  } catch {
+    return false;
+  }
+}
+
+// Captcha é medida de segurança: fica com o usuário. A IA nem vê os controles dele.
+const CAPTCHA = /(^|\.)(recaptcha\.net|hcaptcha\.com|challenges\.cloudflare\.com)$|google\.com\/recaptcha|gstatic\.com\/recaptcha/i;
+export const ehCaptcha = (url: string) => {
+  try {
+    const u = new URL(url);
+    return CAPTCHA.test(u.hostname) || CAPTCHA.test(u.hostname + u.pathname);
+  } catch {
+    return false;
+  }
+};
+
+/** `valor` com a senha trocada por um marcador: nunca ecoa o segredo no HUD da página. */
+export function mascararSecreto(valor: string, sensivel: boolean): string {
+  return sensivel ? '[senha]' : valor.length > 20 ? `${valor.slice(0, 18)}…` : valor;
+}
+
+/** Roda na página: o tipo do campo desta ref. */
+export function tipoDom(ref: number): string {
+  return document.querySelector<HTMLInputElement>(`[data-browser-ref="${ref}"]`)?.type ?? '';
+}
+
+/** Roda na página antes da foto: se alguém clicou em "mostrar senha", ela volta a ficar escondida. */
+export function esconderSenhasDom(): void {
+  for (const el of document.querySelectorAll<HTMLInputElement>('input[data-browser-segredo]')) el.type = 'password';
+}
+
+export function preencherDom(ref: number, valor: string, segredo = false): { valor: string } {
   const el = document.querySelector<HTMLElement>(`[data-browser-ref="${ref}"]`);
   if (!el) throw new Error(`elemento ${ref} não encontrado: chame ler_campos de novo`);
   const disparar = (alvo: Element) => {
@@ -135,8 +178,11 @@ export function preencherDom(ref: number, valor: string): { valor: string } {
     alvo.dispatchEvent(new Event('change', { bubbles: true }));
   };
 
-  // Escrita em campo sensível é normal (a senha vem do gerenciador do navegador ou do pedido);
-  // a leitura de volta é que não acontece. `valor` na resposta é a confirmação, não o segredo.
+  // Mesma regra de conferirSegredo, repetida porque esta função roda sozinha dentro da página.
+  const ehSenha = (el as HTMLInputElement).type === 'password';
+  if (ehSenha && !segredo) throw new Error('campo de senha só a pessoa preenche: use pedir_senha com esta ref');
+  if (!ehSenha && segredo) throw new Error('esta ref não é um campo de senha: nada foi preenchido');
+  if (segredo) el.setAttribute('data-browser-segredo', ''); // esconderSenhasDom
   if (el instanceof HTMLSelectElement) {
     const alvo = valor.trim().toLowerCase();
     const opcao = Array.from(el.options).find((o) => o.value.toLowerCase() === alvo || o.text.trim().toLowerCase() === alvo);

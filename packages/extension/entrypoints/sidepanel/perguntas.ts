@@ -14,6 +14,7 @@ export type Pergunta = {
   pergunta: string;
   campos?: string[];
   opcoes?: string[];
+  segredo?: true;
 };
 
 export type RespostaColetada = { texto: string; respostasCampos: Record<string, string> };
@@ -65,7 +66,7 @@ export function inputLivreHtml(p: Pergunta): string {
   if (temCampos(p) || temOpcoes(p)) return '';
   return `
       <div class="question-field-row">
-        <input type="text" class="question-field-input free-answer" placeholder="Digite sua resposta…" />
+        <input type="${p.segredo ? 'password' : 'text'}" autocomplete="off" class="question-field-input free-answer" aria-label="${p.segredo ? 'Senha' : 'Resposta'}" placeholder="${p.segredo ? 'Digite a senha…' : 'Digite sua resposta…'}" />
       </div>
     `;
 }

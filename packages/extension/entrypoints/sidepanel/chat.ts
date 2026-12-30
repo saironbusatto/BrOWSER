@@ -6,7 +6,7 @@
 // mexer nos botões, porque aquilo já aconteceu.
 
 import type { ArquivoAnexo, Evento, PapelAgente, RespostaUsuario } from '@browser/shared';
-import { type EventoDoPedido, pedidoEmAndamento, type Registro } from '../../utils/conversa-log';
+import { type EventoDoPedido, pedidoEmAndamento, type Registro, SENHA_OCULTA } from '../../utils/conversa-log';
 import { markdownSeguro } from '../../utils/markdown';
 import type { EstadoBotao } from './botao';
 import { escapeHtml } from './escape';
@@ -248,7 +248,7 @@ function renderQuestionCard(e: Extract<Evento, { tipo: 'pergunta' }>) {
       el.disabled = true;
     });
 
-    appendUserMessage(coletada.texto);
+    appendUserMessage(e.segredo ? SENHA_OCULTA : coletada.texto);
 
     const respMsg: RespostaUsuario = {
       tipo: 'resposta_usuario',
@@ -256,6 +256,7 @@ function renderQuestionCard(e: Extract<Evento, { tipo: 'pergunta' }>) {
       perguntaId: e.perguntaId,
       resposta: coletada.texto,
       respostasCampos: coletada.respostasCampos,
+      ...(e.segredo ? { segredo: true as const } : {}),
     };
     chrome.runtime.sendMessage(respMsg).catch(console.error);
 
@@ -275,6 +276,14 @@ function renderQuestionCard(e: Extract<Evento, { tipo: 'pergunta' }>) {
   const submitBtn = card.querySelector<HTMLButtonElement>('.question-submit-btn');
   if (submitBtn) {
     submitBtn.addEventListener('click', () => {
+      if (e.segredo) {
+        // Sem trim e sem "Continuar sem dados": a senha vai como foi digitada, e vazio é "não informo".
+        const inp = card.querySelector<HTMLInputElement>('.question-field-input')!;
+        const senha = inp.value;
+        inp.value = '';
+        responder({ texto: senha, respostasCampos: {} });
+        return;
+      }
       // `dataset.campo` já vem decodificado pelo DOM; a chave que a IA recebe é a que a pessoa viu.
       const entradas = Array.from(card.querySelectorAll<HTMLInputElement>('.question-field-input')).map((inp) => ({
         campo: inp.dataset.campo,

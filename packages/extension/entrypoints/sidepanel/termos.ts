@@ -9,7 +9,8 @@ export const CHAVE_TERMOS = 'termosAceitos';
 // (localStorage browser_termos_aceitos_v2) aceitou um texto sem isso, então aceita de novo.
 // 4: entraram os conectores (§6.4): com o Gmail, texto de e-mail passa a ir para a IA escolhida.
 // 5: portas de bastidor (§6.5): a IA pode ler dados embutidos na página e reler o que ela buscou.
-export const VERSAO_TERMOS = 5;
+// 6: guardar a conversa no computador (§6.6, opcional) e senha direto do painel para a página.
+export const VERSAO_TERMOS = 6;
 
 export type RegistroTermos = { versao: number; em: string };
 

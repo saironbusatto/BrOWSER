@@ -16,6 +16,11 @@ describe('Pergunta: o que o card mostra', () => {
     expect(inputLivreHtml(base)).toContain('free-answer');
   });
 
+  it('senha é digitada em campo que esconde o texto', () => {
+    expect(inputLivreHtml({ ...base, segredo: true })).toContain('type="password"');
+    expect(inputLivreHtml(base)).toContain('type="text"');
+  });
+
   it('com campos, mostra um input por campo e nada de input livre', () => {
     expect(inputLivreHtml({ ...base, campos: ['CPF', 'Nome'] })).toBe('');
     const html = camposHtml(['CPF', 'Nome']);

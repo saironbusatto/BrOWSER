@@ -31,8 +31,9 @@ import { cancelarExecucao, definirCancelamento, type Execucao, executar, marcarA
 import { registrarHost, removerHost } from './instalar';
 import { Relogio } from './latencia';
 import { listarModelos } from './modelos';
-import { motivoPerguntaVaga } from './perguntas';
+import { motivoPedeSenha, motivoPerguntaVaga } from './perguntas';
 import { guardarReceita, type PassoGuardado, passoGuardavel, receitasParaIa } from './receitas';
+import { semSenhas } from './segredos';
 import { escolherSkills, type Skill } from './skills';
 import { registrarToolsBastidor } from './tools-bastidor';
 import { registrarToolsDrive } from './tools-drive';
@@ -121,10 +122,11 @@ const log = (...a: unknown[]) => {
 // ---- Native Messaging: mensagens com prefixo uint32 little-endian ----
 let seq = 0;
 const pendentes = new Map<number, { ok: (v: unknown) => void; falha: (e: Error) => void }>();
+type RespostaDoPainel = { resposta: string; respostasCampos?: Record<string, string>; semResposta?: true };
 const perguntasPendentes = new Map<
   string,
   {
-    resolver: (r: { resposta: string; respostasCampos?: Record<string, string> }) => void;
+    resolver: (r: RespostaDoPainel) => void;
     timer: ReturnType<typeof setTimeout>;
   }
 >();
@@ -172,7 +174,8 @@ function enviar<C extends Cmd>(cmd: C, args: Comandos[C]['args']): Promise<Coman
         clearTimeout(timer);
         marcarAtividade();
         relogio.registrar(cmd, performance.now() - t0);
-        resolve(v as Comandos[C]['result']);
+        // A foto é base64: trocar texto dentro dela só a estragaria.
+        resolve((cmd === 'ver_tela' ? v : semSenhas(v)) as Comandos[C]['result']);
       },
       falha: (e) => {
         clearTimeout(timer);
@@ -317,6 +320,15 @@ let pedidoAtivo: string | undefined;
 // um clique é envio irreversível (src/envio.ts) sem depender de o rótulo dizer o que é.
 let camposConhecidos = new Map<number, Campo>();
 
+/** Resposta que chega depois do fim do pedido não pode mais mexer na página. */
+function cancelarPerguntas(motivo: string): void {
+  for (const [perguntaId, p] of perguntasPendentes) {
+    perguntasPendentes.delete(perguntaId);
+    clearTimeout(p.timer);
+    p.resolver({ resposta: motivo, semResposta: true });
+  }
+}
+
 /**
  * Encerra o pedido em andamento.
  *
@@ -330,11 +342,7 @@ function encerrarPedido(pedidoId: string, ia?: Ia): void {
   cancelarExecucao();
   // As perguntas pendentes ficariam esperando 5 min segurando o processador da IA. Resolve todas
   // com a resposta de parada: sem isso a promise do `perguntar_ao_usuario` nunca resolveria.
-  for (const [perguntaId, p] of perguntasPendentes) {
-    perguntasPendentes.delete(perguntaId);
-    clearTimeout(p.timer);
-    p.resolver({ resposta: 'O pedido foi parado pelo usuário. Nada mais será feito nesta aba.' });
-  }
+  cancelarPerguntas('O pedido foi parado pelo usuário. Nada mais será feito nesta aba.');
   camposConhecidos = new Map();
   log(`pedido ${pedidoId}: parado pelo usuário${ia ? ` (durante ${ia})` : ''}`);
   escrever({
@@ -369,6 +377,7 @@ async function rodarPedido(
   relogio.zerar();
   const t0 = performance.now();
   const conversa = conversaDe(conversas, p.conversaId ?? p.pedidoId);
+  conversa.sessoes = { ...p.sessoes, ...conversa.sessoes }; // ponte reiniciada: quem lembra é a extensão
   registrarMensagem(conversa, p.texto);
   conversaAtual = conversa;
   // Memória de procedimento (receitas.ts): o que já deu certo neste site entra como sugestão, e
@@ -403,6 +412,7 @@ async function rodarPedido(
     });
   } finally {
     conversaAtual = undefined;
+    cancelarPerguntas('O pedido terminou.');
     definirCancelamento(null);
     ocupado = false;
     log(relogio.resumo(performance.now() - t0));
@@ -563,7 +573,11 @@ function criarMcp() {
     },
     log,
   };
-  registrarToolsPagina(s, pagina);
+  registrarToolsPagina(s, pagina, async (pergunta) => {
+    if (!pedidoAtivo) return undefined;
+    const r = await perguntarNoPainel(pedidoAtivo, pergunta, undefined, undefined, true);
+    return r.semResposta ? undefined : r.resposta;
+  });
   registrarToolsPassos(s, pagina);
   registrarToolsBastidor(s, pagina);
 
@@ -582,9 +596,9 @@ function criarMcp() {
     },
     async ({ pergunta, campos, opcoes }) => {
       if (!pedidoAtivo) return texto({ erro: 'Nenhum pedido ativo no momento' });
-      const vaga = motivoPerguntaVaga({ pergunta, campos, opcoes });
+      const vaga = motivoPedeSenha({ pergunta, campos, opcoes }) ?? motivoPerguntaVaga({ pergunta, campos, opcoes });
       if (vaga) {
-        log(`pergunta vaga recusada: ${JSON.stringify(pergunta).slice(0, 80)}`);
+        log(`pergunta recusada: ${JSON.stringify(pergunta).slice(0, 80)}`);
         return texto({ erro: vaga });
       }
       return texto(await perguntarNoPainel(pedidoAtivo, pergunta, opcoes, campos));
@@ -629,18 +643,19 @@ function perguntarNoPainel(
   pergunta: string,
   opcoes?: string[],
   campos?: string[],
-): Promise<{ resposta: string; respostasCampos?: Record<string, string> }> {
+  segredo?: true,
+): Promise<RespostaDoPainel> {
   const perguntaId = randomUUID();
-  escrever({ tipo: 'pergunta', pedidoId, perguntaId, pergunta, campos, opcoes } satisfies Evento);
+  escrever({ tipo: 'pergunta', pedidoId, perguntaId, pergunta, campos, opcoes, ...(segredo ? { segredo } : {}) } satisfies Evento);
   // Esperar a pessoa não é a IA parada: sem este pulso, o prazo de inatividade (ias.ts) matava a
   // IA enquanto a pergunta ainda estava na tela.
   marcarAtividade();
   const pulso = setInterval(marcarAtividade, 60_000);
   pulso.unref?.();
-  return new Promise<{ resposta: string; respostasCampos?: Record<string, string> }>((resolve) => {
+  return new Promise<RespostaDoPainel>((resolve) => {
     const timer = setTimeout(() => {
       if (perguntasPendentes.delete(perguntaId)) {
-        resolve({ resposta: 'O usuário não respondeu a tempo. Tente prosseguir com os dados disponíveis.' });
+        resolve({ resposta: 'O usuário não respondeu a tempo. Tente prosseguir com os dados disponíveis.', semResposta: true });
       }
     }, 5 * 60_000);
     timer.unref?.();

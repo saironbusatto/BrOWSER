@@ -6,6 +6,7 @@
 // http/https chega ao chrome.tabs.
 
 import type { InfoAba, Ponto, Tecla } from '@browser/shared';
+import { esconderSenhasDom } from './dom-fallback';
 import { abasDoGrupo, noGrupo, trazerParaOGrupo } from './grupo-abas';
 import { descreverNoPonto, escalaFoto } from './ponto';
 
@@ -139,6 +140,7 @@ function mostrarTeia(tabId: number, visivel: boolean) {
 export async function verTela(d: DepsAba): Promise<{ mime: string; base64: string; largura: number; altura: number }> {
   const tabId = await d.abaAlvo();
   await mostrarTeia(tabId, false);
+  await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, func: esconderSenhasDom }).catch(() => {});
   try {
     // PNG aqui: a foto ainda vai ser reduzida, e JPEG duas vezes borra texto pequeno.
     if (!d.semDebugger(tabId)) {
