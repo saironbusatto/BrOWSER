@@ -37,7 +37,7 @@
     },
     "packages/extension": {
       "name": "@browser/extension",
-      "version": "0.6.6",
+      "version": "0.7.0",
       "dependencies": {
         "@browser/shared": "workspace:*",
         "dompurify": "^3.5.2",
